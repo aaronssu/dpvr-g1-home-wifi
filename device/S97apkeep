@@ -1,0 +1,17 @@
+#!/bin/sh
+# S97apkeep - boot launcher for /mnt/UDISK/ap_keep.sh.
+# Installed as /etc/init.d/S97apkeep (no .sh suffix) so rc.final forks it.
+case "$1" in
+start)
+    [ -f /mnt/UDISK/ap_keep.off ] && exit 0
+    [ -f /mnt/UDISK/ap_keep.sh ] || exit 0
+    ( trap '' HUP; /bin/sh /mnt/UDISK/ap_keep.sh </dev/null >/dev/null 2>&1 & )
+    ;;
+stop)
+    for _f in /tmp/ag.pid /tmp/ak.pid /tmp/sta_home.pid; do
+        _p=$(cat "$_f" 2>/dev/null)
+        [ -n "$_p" ] && kill "$_p" 2>/dev/null
+        rm -f "$_f"
+    done
+    ;;
+esac

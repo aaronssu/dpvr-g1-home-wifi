@@ -1,0 +1,4 @@
+.device.env
+*.log
+*.o
+.DS_Store

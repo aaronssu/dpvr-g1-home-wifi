@@ -1,0 +1,16 @@
+# Example backup AP config. install.sh generates /mnt/UDISK/ap_backup.conf
+# from --ap-ssid / --ap-psk (the AP passphrase defaults to 123456789).
+#
+# This AP is raised only when home Wi-Fi cannot be reached. It has hostapd and
+# dnsmasq only: no media server, so the phone app's Album Transfer cannot use
+# it. It exists for adb recovery.
+interface=wlan0
+driver=nl80211
+ssid=DPVR G1_XXXXXXXXXXXX
+hw_mode=g
+channel=9
+ieee80211n=1
+wpa=2
+wpa_passphrase=123456789
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
