@@ -54,6 +54,15 @@ ps_off() {
     iw dev wlan0 set power_save off 2>/dev/null
 }
 
+stop_governor() {
+    kill_keep
+    set_cpu 600000000
+    set_tx 1200
+    iw dev wlan0 set power_save off 2>/dev/null
+}
+
+trap 'stop_governor; exit 0' TERM INT
+
 # The Wi-Fi module can take a few seconds to appear after the mode-2 boot.
 i=0
 while [ $i -lt 20 ]; do
@@ -88,7 +97,7 @@ set_tx 1200
 log "thermal stage 0 (600 MHz, 12 dBm)"
 
 while :; do
-    [ -f "$OFF" ] && { kill_keep; exit 0; }
+    [ -f "$OFF" ] && { stop_governor; exit 0; }
     [ ! -d "/proc/$(cat "$KEEP_PID" 2>/dev/null)" ] && start_keep
 
     # Stock V821 adbd can leak a 100%-CPU thread after adb push/shell. Two

@@ -91,8 +91,9 @@ Checks run every 5 s on `thermal_zone0`:
 | 2 | ≥ 74 °C | 240 MHz, 6 dBm, power save on | < 68 °C → stage 1 |
 | 3 | ≥ 83 °C twice (10 s) | tear down Wi-Fi, sync, `aglink_poweroff` | device powers off |
 
-Stage 3 falls back to `reboot` if the AGLINK power-off call fails, so the
-device is not left with Wi-Fi down and no supervisor.
+Stage 3 runs `reboot` if the power-off helper is missing or exits non-zero
+(a failed `sendto` inside the helper is not detected), so a broken helper does
+not leave the device with Wi-Fi down and no supervisor.
 
 This is a tiny headless device; the 68 °C step is deliberately early. In
 field testing on the charger, station mode held around 72–73 °C under
@@ -149,6 +150,9 @@ glasses and start a fresh transfer instead.
 
 ## Limitations
 
+- **No BLE wake.** This package starts once the glasses are in mode 2. After a
+  power-off, use the phone app's Album Transfer (or `dpvrctl`) to wake them;
+  the keepalive keeps them running, it does not power them on.
 - **Fallback AP is network-only.** `sta_home.sh` stops `ai_glass_download`
   before switching to station mode, and the fallback AP raises only
   `hostapd` + `dnsmasq`. There is no `:80` media server and no AGLINK control

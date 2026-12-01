@@ -38,6 +38,12 @@ if [ -f "$ROOT/.device.env" ]; then
   HINT_IP="${DEVICE_IP:-}"
 fi
 
+if [ -z "$FORCE_IP" ] && [ -z "$MAC" ]; then
+  echo "error: no known device MAC. Run install.sh first (it writes .device.env)," >&2
+  echo "       or pass --ip ADDRESS / --mac MAC." >&2
+  exit 1
+fi
+
 command -v adb >/dev/null 2>&1 || { echo "error: adb not found in PATH" >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "error: python3 not found" >&2; exit 1; }
 

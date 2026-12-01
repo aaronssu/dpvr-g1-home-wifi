@@ -33,11 +33,11 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ssid) SSID="${2:-}"; shift 2 ;;
-    --psk) PSK="${2:-}"; shift 2 ;;
-    --ap-ssid) AP_SSID="${2:-}"; shift 2 ;;
-    --ap-psk) AP_PSK="${2:-}"; shift 2 ;;
-    --serial) SERIAL="${2:-}"; shift 2 ;;
+    --ssid) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--ssid needs a value"; SSID="$2"; shift 2 ;;
+    --psk) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--psk needs a value"; PSK="$2"; shift 2 ;;
+    --ap-ssid) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--ap-ssid needs a value"; AP_SSID="$2"; shift 2 ;;
+    --ap-psk) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--ap-psk needs a value"; AP_PSK="$2"; shift 2 ;;
+    --serial) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--serial needs a value"; SERIAL="$2"; shift 2 ;;
     --no-start) START=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown option: $1 (see --help)" ;;
@@ -101,6 +101,8 @@ if [ -z "$AP_PSK" ]; then
   AP_PSK=$("${A[@]}" shell "sed -n 's/^wpa_passphrase=//p' /mnt/UDISK/ap_backup.conf 2>/dev/null" | tr -d '\r' | sed -n 1p)
 fi
 [ -n "$AP_PSK" ] || AP_PSK="123456789"
+case "$AP_SSID" in *$'\n'*|*$'\r'*) die "fallback AP SSID must be one line" ;; esac
+case "$AP_PSK" in *$'\n'*|*$'\r'*) die "fallback AP passphrase must be one line" ;; esac
 ap_plen=${#AP_PSK}
 { [ "$ap_plen" -ge 8 ] && [ "$ap_plen" -le 63 ]; } || die "fallback AP passphrase must be 8-63 characters"
 
@@ -161,6 +163,7 @@ echo "Installing on $DEV_LABEL (wlan0 $MAC)"
   chmod 600 /mnt/UDISK/wpa_supplicant.conf.orig
   chmod 755 /mnt/UDISK/aglink_keep /mnt/UDISK/aglink_poweroff \
     /mnt/UDISK/ap_keep.sh /mnt/UDISK/sta_home.sh /mnt/UDISK/S97apkeep
+  rm -f /mnt/UDISK/ap_keep.off /mnt/UDISK/sta_home.off
   cp /mnt/UDISK/wpa_supplicant.conf.new /etc/wifi/wpa_supplicant/wpa_supplicant.conf
   chmod 600 /etc/wifi/wpa_supplicant/wpa_supplicant.conf
   rm -f /mnt/UDISK/wpa_supplicant.conf.new
@@ -174,7 +177,7 @@ chmod 600 "$ROOT/.device.env"
 
 if [ "$START" = 1 ]; then
   echo "Starting the supervisor; the glasses will leave the AP now."
-  "${A[@]}" shell 'rm -f /mnt/UDISK/ap_keep.off /mnt/UDISK/sta_home.off; /etc/init.d/S97apkeep stop >/dev/null 2>&1 || true; /etc/init.d/S97apkeep start' >/dev/null 2>&1 || true
+  "${A[@]}" shell '/etc/init.d/S97apkeep stop >/dev/null 2>&1 || true; /etc/init.d/S97apkeep start' >/dev/null 2>&1 || true
 fi
 
 echo

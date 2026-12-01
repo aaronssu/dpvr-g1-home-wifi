@@ -45,6 +45,9 @@ kill_list() {
 ps_off() {
     # Force a cfg80211/mac80211 state change so the xradio firmware receives
     # WSM_SET_PM(ACTIVE). Must run after udhcpc sets the IPv4 address.
+    # Above 74 C the supervisor owns power save; leave it on.
+    _pt=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
+    [ "${_pt:-0}" -ge 74000 ] && return 0
     iw dev wlan0 set power_save on 2>/dev/null
     sleep 1
     iw dev wlan0 set power_save off 2>/dev/null
@@ -112,11 +115,8 @@ join_sta() {
     [ -z "$IP" ] && { lg "dhcp timeout"; return 1; }
 
     # xradio re-arms firmware power save when IPv4 is set; toggle it off now.
+    # TX power is owned by ap_keep.sh's thermal governor, not by this script.
     ps_off
-
-    _t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
-    if [ "${_t:-0}" -ge 70000 ]; then _tx=1000; else _tx=1200; fi
-    iw dev wlan0 set txpower fixed "$_tx" 2>/dev/null
 
     GW=$(get_gw)
     if ping -c 2 -W 2 "$GW" >/dev/null 2>&1; then
