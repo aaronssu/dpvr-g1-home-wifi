@@ -73,6 +73,8 @@ if [ -z "$PSK" ]; then
 fi
 [ -n "$SSID" ] || die "home SSID is required"
 case "$SSID" in *$'\n'*) die "SSID must be one line" ;; esac
+case "$SSID" in *'"'*) die "SSID must not contain a double quote" ;; esac
+case "$SSID" in *\\*) die "SSID must not contain a backslash" ;; esac
 case "$PSK" in *'"'*) die "passphrase must not contain a double quote" ;; esac
 plen=${#PSK}
 case "$PSK" in
@@ -154,6 +156,7 @@ echo "Installing on $DEV_LABEL (wlan0 $MAC)"
   set -e
   [ -f /mnt/UDISK/wpa_supplicant.conf.orig ] || \
     cp /etc/wifi/wpa_supplicant/wpa_supplicant.conf /mnt/UDISK/wpa_supplicant.conf.orig
+  chmod 600 /mnt/UDISK/wpa_supplicant.conf.orig
   chmod 755 /mnt/UDISK/aglink_keep /mnt/UDISK/aglink_poweroff \
     /mnt/UDISK/ap_keep.sh /mnt/UDISK/sta_home.sh /mnt/UDISK/S97apkeep
   cp /mnt/UDISK/wpa_supplicant.conf.new /etc/wifi/wpa_supplicant/wpa_supplicant.conf

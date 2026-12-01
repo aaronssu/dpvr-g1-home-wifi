@@ -31,8 +31,9 @@ station link to your router and watches it.
 | generated | `/mnt/UDISK/ap_backup.conf` | WPA2 AP used if home Wi-Fi cannot be reached. |
 | generated | `/etc/wifi/wpa_supplicant/wpa_supplicant.conf` | Home network credentials (the previous file is kept at `/mnt/UDISK/wpa_supplicant.conf.orig`). |
 
-The install writes only to `/mnt/UDISK` (ext4, writable) and one 400-byte file
-in `/etc/init.d`. `/etc` is jffs2 and small.
+The install writes to `/mnt/UDISK` (ext4, writable), one ~400-byte file in
+`/etc/init.d`, and `/etc/wifi/wpa_supplicant/wpa_supplicant.conf` (the old
+file is kept as a backup). `/etc` is jffs2 and small.
 
 ## Requirements
 
