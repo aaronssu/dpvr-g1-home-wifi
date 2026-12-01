@@ -46,6 +46,35 @@ done
 
 command -v adb >/dev/null 2>&1 || die "adb not found in PATH"
 
+TMP=""
+KEEPALIVE_PID=""
+cleanup() {
+  [ -n "$KEEPALIVE_PID" ] && kill "$KEEPALIVE_PID" 2>/dev/null
+  [ -n "$TMP" ] && rm -rf "$TMP"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# The stock mode-2 AP powers off after ~30 s without HTTP traffic, which can
+# happen while the user is typing credentials. Keep a 0-byte TCP:80 cycle
+# going for the whole install; it is harmless when the AP is not present.
+AP_HOST="${AP_HOST:-192.168.31.1}"
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c '
+import socket, sys, time
+host = sys.argv[1]
+while True:
+    try:
+        s = socket.create_connection((host, 80), timeout=2)
+        time.sleep(4)
+        s.close()
+    except Exception:
+        time.sleep(0.5)
+' "$AP_HOST" &
+  KEEPALIVE_PID=$!
+fi
+
 ADB=(adb -P "$ADB_PORT")
 if [ -n "$SERIAL" ]; then
   DEV_LABEL="$SERIAL"
@@ -114,7 +143,6 @@ for f in prebuilt/aglink_keep prebuilt/aglink_poweroff device/ap_keep.sh device/
 done
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 umask 077
 
 {

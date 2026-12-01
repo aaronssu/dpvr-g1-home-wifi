@@ -45,9 +45,9 @@ kill_list() {
 ps_off() {
     # Force a cfg80211/mac80211 state change so the xradio firmware receives
     # WSM_SET_PM(ACTIVE). Must run after udhcpc sets the IPv4 address.
-    # Above 74 C the supervisor owns power save; leave it on.
+    # At or above 68 C the supervisor may be in stage 2; leave power save alone.
     _pt=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
-    [ "${_pt:-0}" -ge 74000 ] && return 0
+    [ "${_pt:-0}" -ge 68000 ] && return 0
     iw dev wlan0 set power_save on 2>/dev/null
     sleep 1
     iw dev wlan0 set power_save off 2>/dev/null

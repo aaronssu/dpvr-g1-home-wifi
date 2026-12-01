@@ -3,8 +3,12 @@
 Keeps a DPVR G1 on your home network instead of the stock 30-second
 "Album Transfer" access point, and throttles the SoC before it overheats.
 
-Tested on one DPVR G1 running firmware **A03 / sdnand**. It does not flash,
-change `aglink_mode`, or touch the bootloader.
+The device scripts and prebuilt binaries come from a working lab setup on one
+DPVR G1 running firmware **A03 / sdnand**. The packaged installer has been
+mock-tested and the discovery helper checked against the live device; a full
+end-to-end install from this repo has not yet been run on hardware.
+
+It does not flash, change `aglink_mode`, or touch the bootloader.
 
 ## Why the stock AP dies
 
@@ -41,7 +45,8 @@ file is kept as a backup). `/etc` is jffs2 and small.
   `DPVR G1_<id>`, PSK `123456789`, at `192.168.31.1:5555`, but any working adb
   path is fine (including a USB data cable, untested here).
 - macOS (tested) or Linux with `bash`, `adb`, `python3`, and an `arp`
-  command (`find_device.sh` uses it to verify the glasses' MAC).
+  command. `install.sh` uses Python for a temporary AP keepalive;
+  `find_device.sh` uses it for the LAN scan.
 - A 2.4 GHz WPA2-PSK network. The glasses' radio is 2.4 GHz only; 5 GHz,
   WPA3, and enterprise authentication are not supported.
 - The glasses awake in mode 2 (phone app Album Transfer, or `dpvrctl transfer`).
@@ -74,6 +79,11 @@ file is kept as a backup). `/etc` is jffs2 and small.
 4. You should see `adb ... shell` work at the glasses' home IP. The install
    also wrote `.device.env` (gitignored) with the glasses' `wlan0` MAC, which
    `find_device.sh` uses to avoid connecting to the wrong host.
+
+The previous Wi-Fi config is copied to `/mnt/UDISK/wpa_supplicant.conf.orig`
+before it is replaced, and the boot hook is installed last. If an install is
+interrupted, no supervisor starts; restore the old config over adb with
+`cp /mnt/UDISK/wpa_supplicant.conf.orig /etc/wifi/wpa_supplicant/wpa_supplicant.conf`.
 
 Add `--no-start` to install without starting the supervisor; start it later
 with `/etc/init.d/S97apkeep start` over adb.

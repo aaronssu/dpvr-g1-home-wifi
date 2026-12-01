@@ -8,6 +8,8 @@ MAC=""
 FORCE_IP=""
 HINT_IP=""
 
+die() { echo "error: $*" >&2; exit 2; }
+
 usage() {
   cat <<'EOF'
 usage: ./find_device.sh [options]
@@ -24,10 +26,10 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ip) FORCE_IP="${2:-}"; shift 2 ;;
-    --mac) MAC="${2:-}"; shift 2 ;;
+    --ip) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--ip needs a value"; FORCE_IP="$2"; shift 2 ;;
+    --mac) [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--mac needs a value"; MAC="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "error: unknown option: $1 (see --help)" >&2; exit 2 ;;
+    *) die "unknown option: $1 (see --help)" ;;
   esac
 done
 
@@ -38,7 +40,7 @@ if [ -f "$ROOT/.device.env" ]; then
   HINT_IP="${DEVICE_IP:-}"
 fi
 
-if [ -z "$FORCE_IP" ] && [ -z "$MAC" ]; then
+if [ -z "$FORCE_IP" ] && [ -z "$MAC" ] && [ -z "$HINT_IP" ]; then
   echo "error: no known device MAC. Run install.sh first (it writes .device.env)," >&2
   echo "       or pass --ip ADDRESS / --mac MAC." >&2
   exit 1
@@ -157,8 +159,11 @@ if [ -n "$FORCE_IP" ]; then
   [ -n "$FOUND" ] || { echo "no adb on $FORCE_IP:5555 (or MAC mismatch)" >&2; exit 1; }
 elif [ -n "$HINT_IP" ] && FOUND="$(probe_ip "$HINT_IP" || true)" && [ -n "$FOUND" ]; then
   :
-else
+elif [ -n "$MAC" ]; then
   FOUND="$(scan_lan || true)"
+else
+  FOUND=""
+  echo "Cached address $HINT_IP did not answer and no MAC is known; pass --ip or --mac." >&2
 fi
 
 if [ -z "$FOUND" ]; then

@@ -54,6 +54,17 @@ ps_off() {
     iw dev wlan0 set power_save off 2>/dev/null
 }
 
+apply_stage() {
+    case "$TH" in
+        2)
+            set_tx 600
+            iw dev wlan0 set power_save on 2>/dev/null
+            ;;
+        1) set_tx 800 ;;
+        *) set_tx 1200 ;;
+    esac
+}
+
 stop_governor() {
     kill_keep
     set_cpu 600000000
@@ -179,6 +190,10 @@ while :; do
         set_tx 1200
         log "thermal stage 0 at $T C"
     fi
+
+    # Reassert the stage on every pass: a join or driver reset can silently
+    # drop the TX cap, and wlan0 may not have existed at boot.
+    apply_stage
 
     sleep 5
 done
