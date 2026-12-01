@@ -5,24 +5,26 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 ADB_PORT="${ADB_PORT:-5070}"
 MAC=""
-IP=""
+FORCE_IP=""
+HINT_IP=""
 
 usage() {
   cat <<'EOF'
 usage: ./find_device.sh [options]
 
-  --ip ADDRESS     try this address first
+  --ip ADDRESS     use this address only (no scan)
   --mac MAC        expected wlan0 MAC (default: .device.env)
   -h, --help       this help
 
-Scans the local /24 for TCP 5555 and verifies the MAC in the ARP table.
-ADB_PORT overrides the adb server port (default 5070).
+A cached address from .device.env is tried as a hint and discarded if it does
+not answer, then the local /24 is scanned for TCP 5555 and the MAC is checked
+in the ARP table. ADB_PORT overrides the adb server port (default 5070).
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ip) IP="${2:-}"; shift 2 ;;
+    --ip) FORCE_IP="${2:-}"; shift 2 ;;
     --mac) MAC="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "error: unknown option: $1 (see --help)" >&2; exit 2 ;;
@@ -33,16 +35,56 @@ if [ -f "$ROOT/.device.env" ]; then
   # shellcheck disable=SC1091
   . "$ROOT/.device.env"
   MAC="${MAC:-${DEVICE_MAC:-}}"
-  IP="${IP:-${DEVICE_IP:-}}"
+  HINT_IP="${DEVICE_IP:-}"
 fi
 
 command -v adb >/dev/null 2>&1 || { echo "error: adb not found in PATH" >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "error: python3 not found" >&2; exit 1; }
 
-if [ -n "$IP" ]; then
-  FOUND="$IP"
-else
-  FOUND="$(python3 - "$MAC" <<'PY'
+# Print the IP if TCP 5555 answers and (when a MAC is known) the ARP entry
+# matches. A single TCP connect also populates the ARP cache.
+probe_ip() {
+  python3 - "$1" "${MAC:-}" <<'PY'
+import re, socket, subprocess, sys
+
+ip, want = sys.argv[1], sys.argv[2].strip().lower()
+
+def norm(mac):
+    parts = mac.strip().lower().split(":")
+    if len(parts) != 6:
+        return ""
+    try:
+        return ":".join(f"{int(p, 16):02x}" for p in parts)
+    except ValueError:
+        return ""
+
+s = socket.socket()
+s.settimeout(0.7)
+try:
+    s.connect((ip, 5555))
+    s.close()
+except Exception:
+    sys.exit(1)
+
+if not want:
+    print(ip)
+    sys.exit(0)
+
+try:
+    txt = subprocess.check_output(["arp", "-an"], text=True, timeout=3)
+except Exception:
+    txt = ""
+for line in txt.splitlines():
+    m = re.search(r"\((\d+\.\d+\.\d+\.\d+)\)\s+at\s+([0-9a-fA-F:]+)", line)
+    if m and m.group(1) == ip and norm(m.group(2)) == want:
+        print(ip)
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
+scan_lan() {
+  python3 - "$MAC" <<'PY'
 import concurrent.futures, re, socket, subprocess, sys
 
 want = sys.argv[1].strip().lower()
@@ -100,12 +142,17 @@ for host in hits:
     if not want or table.get(host) == want:
         print(host)
         sys.exit(0)
-if not want and hits:
-    print(hits[0])
-    sys.exit(0)
 sys.exit(1)
 PY
-)" || true
+}
+
+if [ -n "$FORCE_IP" ]; then
+  FOUND="$(probe_ip "$FORCE_IP" || true)"
+  [ -n "$FOUND" ] || { echo "no adb on $FORCE_IP:5555 (or MAC mismatch)" >&2; exit 1; }
+elif [ -n "$HINT_IP" ] && FOUND="$(probe_ip "$HINT_IP" || true)" && [ -n "$FOUND" ]; then
+  :
+else
+  FOUND="$(scan_lan || true)"
 fi
 
 if [ -z "$FOUND" ]; then

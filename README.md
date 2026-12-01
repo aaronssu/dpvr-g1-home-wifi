@@ -23,7 +23,7 @@ station link to your router and watches it.
 
 | Repo file | Device path | Role |
 |---|---|---|
-| `device/ap_keep.sh` | `/mnt/UDISK/ap_keep.sh` | Mode-2 supervisor: starts the keepalive and the STA watchdog, enforces the thermal policy. |
+| `device/ap_keep.sh` | `/mnt/UDISK/ap_keep.sh` | Mode-2 supervisor: starts the keepalive and the STA watchdog, respawns a spinning `adbd`, enforces the thermal policy. |
 | `device/sta_home.sh` | `/mnt/UDISK/sta_home.sh` | Joins home Wi-Fi, applies DHCP and the power-save fix, re-joins when the link drops, falls back to a backup AP after repeated failures. |
 | `device/S97apkeep` | `/etc/init.d/S97apkeep` | Boot launcher for the supervisor (runs on every mode-2 boot). |
 | `prebuilt/aglink_keep` | `/mnt/UDISK/aglink_keep` | Static RV32 ELF; sends the AGLINK keepalive every 2 s. |
@@ -42,6 +42,8 @@ file is kept as a backup). `/etc` is jffs2 and small.
   path is fine (including a USB data cable, untested here).
 - macOS (tested) or Linux with `bash`, `adb`, `python3`, and an `arp`
   command (`find_device.sh` uses it to verify the glasses' MAC).
+- A 2.4 GHz WPA2-PSK network. The glasses' radio is 2.4 GHz only; 5 GHz,
+  WPA3, and enterprise authentication are not supported.
 - The glasses awake in mode 2 (phone app Album Transfer, or `dpvrctl transfer`).
 
 ## Install
@@ -130,6 +132,20 @@ Uninstall:
 This stops the supervisor, removes the init script and binaries, and restores
 the original `wpa_supplicant.conf` if a backup exists. The glasses return to
 stock behavior (AP that powers off after ~30 s idle).
+
+### If it falls back to the AP
+
+When home Wi-Fi cannot be reached, the glasses raise the backup AP
+(`DPVR G1_<id>`, PSK `123456789` unless you changed it). Recover over that AP:
+
+```sh
+adb -P 5070 connect 192.168.31.1:5555
+adb -P 5070 -s 192.168.31.1:5555 shell \
+  'rm -f /mnt/UDISK/sta_home.off; /etc/init.d/S97apkeep stop; sleep 1; /etc/init.d/S97apkeep start'
+```
+
+The fallback AP is network-only. For phone-app Album Transfer, power-cycle the
+glasses and start a fresh transfer instead.
 
 ## Limitations
 

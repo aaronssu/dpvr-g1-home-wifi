@@ -7,18 +7,24 @@ SERIAL=""
 
 die() { echo "error: $*" >&2; exit 1; }
 
-case "${1:-}" in
-  -h|--help)
-    cat <<'EOF'
+usage() {
+  cat <<'EOF'
 usage: ./uninstall.sh [--serial SERIAL]
 ADB_PORT overrides the adb server port (default 5070).
 EOF
-    exit 0
-    ;;
-  --serial) SERIAL="${2:-}"; shift 2 ;;
-  "") ;;
-  *) die "unknown option: $1 (see --help)" ;;
-esac
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --serial)
+      [ $# -ge 2 ] && [ -n "${2:-}" ] || die "--serial needs a value"
+      SERIAL="$2"
+      shift 2
+      ;;
+    *) die "unknown option: $1 (see --help)" ;;
+  esac
+done
 
 command -v adb >/dev/null 2>&1 || die "adb not found in PATH"
 ADB=(adb -P "$ADB_PORT")

@@ -76,6 +76,8 @@ case "$SSID" in *$'\n'*) die "SSID must be one line" ;; esac
 case "$SSID" in *'"'*) die "SSID must not contain a double quote" ;; esac
 case "$SSID" in *\\*) die "SSID must not contain a backslash" ;; esac
 case "$PSK" in *'"'*) die "passphrase must not contain a double quote" ;; esac
+case "$PSK" in *\\*) die "passphrase must not contain a backslash" ;; esac
+case "$PSK" in *$'\n'*) die "passphrase must be one line" ;; esac
 plen=${#PSK}
 case "$PSK" in
   *[!0-9a-fA-F]*) is_hex=0 ;;
@@ -172,13 +174,13 @@ chmod 600 "$ROOT/.device.env"
 
 if [ "$START" = 1 ]; then
   echo "Starting the supervisor; the glasses will leave the AP now."
-  "${A[@]}" shell 'rm -f /mnt/UDISK/ap_keep.off; /etc/init.d/S97apkeep stop >/dev/null 2>&1 || true; /etc/init.d/S97apkeep start' >/dev/null 2>&1 || true
+  "${A[@]}" shell 'rm -f /mnt/UDISK/ap_keep.off /mnt/UDISK/sta_home.off; /etc/init.d/S97apkeep stop >/dev/null 2>&1 || true; /etc/init.d/S97apkeep start' >/dev/null 2>&1 || true
 fi
 
 echo
 echo "Installed."
 echo "  home network : $SSID"
-echo "  fallback AP  : $AP_SSID (PSK 123456789 unless you changed it)"
+echo "  fallback AP  : $AP_SSID (PSK as configured; default 123456789)"
 echo "  device MAC   : $MAC"
 if [ "$START" = 1 ]; then
   echo

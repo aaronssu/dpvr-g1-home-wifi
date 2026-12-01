@@ -80,12 +80,44 @@ fi
 
 TH=0
 HOT=0
+ADB_PID=0
+ADB_TK=0
+ADB_HOT=0
 set_cpu 600000000
+set_tx 1200
 log "thermal stage 0 (600 MHz, 12 dBm)"
 
 while :; do
     [ -f "$OFF" ] && { kill_keep; exit 0; }
     [ ! -d "/proc/$(cat "$KEEP_PID" 2>/dev/null)" ] && start_keep
+
+    # Stock V821 adbd can leak a 100%-CPU thread after adb push/shell. Two
+    # consecutive 5 s samples above 200 ticks mean it is spinning: respawn.
+    _ap=$(pidof adbd 2>/dev/null)
+    _ap=${_ap%% *}
+    if [ -n "$_ap" ] && [ -r "/proc/$_ap/stat" ]; then
+        set -- $(cat "/proc/$_ap/stat" 2>/dev/null)
+        _at=$(( ${14:-0} + ${15:-0} ))
+        if [ "$_ap" = "$ADB_PID" ] && [ $(( _at - ADB_TK )) -ge 200 ]; then
+            ADB_HOT=$((ADB_HOT + 1))
+            if [ "$ADB_HOT" -ge 2 ]; then
+                log "ADBD_SPIN pid=$_ap dticks=$((_at - ADB_TK)) -> respawn"
+                kill -9 "$_ap" 2>/dev/null
+                sleep 1
+                ADB_TRANSPORT_PORT=5555 /bin/adbd -D </dev/null >/dev/null 2>&1 &
+                ADB_PID=0
+                ADB_TK=0
+                ADB_HOT=0
+            else
+                ADB_PID=$_ap
+                ADB_TK=$_at
+            fi
+        else
+            ADB_HOT=0
+            ADB_PID=$_ap
+            ADB_TK=$_at
+        fi
+    fi
 
     T=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
     T=${T:-0}
