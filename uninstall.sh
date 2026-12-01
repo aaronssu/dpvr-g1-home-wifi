@@ -41,6 +41,7 @@ fi
   /etc/init.d/S97apkeep stop >/dev/null 2>&1 || true
   if [ -f /mnt/UDISK/wpa_supplicant.conf.orig ]; then
     cp /mnt/UDISK/wpa_supplicant.conf.orig /etc/wifi/wpa_supplicant/wpa_supplicant.conf && \
+      chmod 600 /etc/wifi/wpa_supplicant/wpa_supplicant.conf && \
       rm -f /mnt/UDISK/wpa_supplicant.conf.orig
   fi
   rm -f /etc/init.d/S97apkeep \

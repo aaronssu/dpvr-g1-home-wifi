@@ -192,22 +192,24 @@ echo "Installing on $DEV_LABEL (wlan0 $MAC)"
 "${A[@]}" push "$ROOT/device/ap_keep.sh" /mnt/UDISK/ap_keep.sh >/dev/null
 "${A[@]}" push "$ROOT/device/sta_home.sh" /mnt/UDISK/sta_home.sh >/dev/null
 "${A[@]}" push "$ROOT/device/S97apkeep" /mnt/UDISK/S97apkeep >/dev/null
-"${A[@]}" push "$TMP/wpa_supplicant.conf" /mnt/UDISK/wpa_supplicant.conf.new >/dev/null
-"${A[@]}" push "$TMP/ap_backup.conf" /mnt/UDISK/ap_backup.conf >/dev/null
-# adbd creates pushed files 0644; close that window before the configs are used.
-"${A[@]}" shell 'chmod 600 /mnt/UDISK/wpa_supplicant.conf.new /mnt/UDISK/ap_backup.conf' \
-  || die "could not set mode 600 on the pushed configs"
+# Write the credentials under umask 077: adb push would create them 0644 and a
+# failure between the push and a later chmod would leave the PSK readable.
+"${A[@]}" shell 'umask 077; cat > /mnt/UDISK/wpa_supplicant.conf.new' \
+  <"$TMP/wpa_supplicant.conf" || die "could not write wpa_supplicant.conf.new"
+"${A[@]}" shell 'umask 077; cat > /mnt/UDISK/ap_backup.conf' \
+  <"$TMP/ap_backup.conf" || die "could not write ap_backup.conf"
 
 "${A[@]}" shell '
   set -e
+  umask 077
   [ -f /mnt/UDISK/wpa_supplicant.conf.orig ] || \
-    cp /etc/wifi/wpa_supplicant/wpa_supplicant.conf /mnt/UDISK/wpa_supplicant.conf.orig
+    cat /etc/wifi/wpa_supplicant/wpa_supplicant.conf > /mnt/UDISK/wpa_supplicant.conf.orig
   chmod 600 /mnt/UDISK/wpa_supplicant.conf.orig
   chmod 755 /mnt/UDISK/aglink_keep /mnt/UDISK/aglink_poweroff \
     /mnt/UDISK/ap_keep.sh /mnt/UDISK/sta_home.sh /mnt/UDISK/S97apkeep
   rm -f /mnt/UDISK/ap_keep.off /mnt/UDISK/sta_home.off
-  cp /mnt/UDISK/wpa_supplicant.conf.new /etc/wifi/wpa_supplicant/wpa_supplicant.conf
   chmod 600 /etc/wifi/wpa_supplicant/wpa_supplicant.conf
+  cat /mnt/UDISK/wpa_supplicant.conf.new > /etc/wifi/wpa_supplicant/wpa_supplicant.conf
   rm -f /mnt/UDISK/wpa_supplicant.conf.new
   cp /mnt/UDISK/S97apkeep /etc/init.d/S97apkeep
   chmod 755 /etc/init.d/S97apkeep
