@@ -114,7 +114,10 @@ case "$PSK" in
   *[!0-9a-fA-F]*) is_hex=0 ;;
   *) is_hex=1 ;;
 esac
-if ! { [ "$psk_bytes" -eq 64 ] && [ "$is_hex" = 1 ]; }; then
+PSK_HEX=0
+if [ "$psk_bytes" -eq 64 ] && [ "$is_hex" = 1 ]; then
+  PSK_HEX=1
+else
   { [ "$psk_bytes" -ge 8 ] && [ "$psk_bytes" -le 63 ]; } || die "WPA passphrase must be 8-63 bytes (or 64 hex digits)"
 fi
 
@@ -157,7 +160,11 @@ umask 077
   printf 'network={\n'
   printf '\tssid="%s"\n' "$SSID"
   printf '\tscan_ssid=1\n'
-  printf '\tpsk="%s"\n' "$PSK"
+  if [ "$PSK_HEX" = 1 ]; then
+    printf '\tpsk=%s\n' "$PSK"
+  else
+    printf '\tpsk="%s"\n' "$PSK"
+  fi
   printf '\tproto=RSN\n'
   printf '\tkey_mgmt=WPA-PSK\n'
   printf '\tpriority=1\n'
@@ -187,6 +194,9 @@ echo "Installing on $DEV_LABEL (wlan0 $MAC)"
 "${A[@]}" push "$ROOT/device/S97apkeep" /mnt/UDISK/S97apkeep >/dev/null
 "${A[@]}" push "$TMP/wpa_supplicant.conf" /mnt/UDISK/wpa_supplicant.conf.new >/dev/null
 "${A[@]}" push "$TMP/ap_backup.conf" /mnt/UDISK/ap_backup.conf >/dev/null
+# adbd creates pushed files 0644; close that window before the configs are used.
+"${A[@]}" shell 'chmod 600 /mnt/UDISK/wpa_supplicant.conf.new /mnt/UDISK/ap_backup.conf' \
+  || die "could not set mode 600 on the pushed configs"
 
 "${A[@]}" shell '
   set -e

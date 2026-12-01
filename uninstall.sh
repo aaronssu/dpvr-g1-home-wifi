@@ -40,7 +40,8 @@ fi
 "${A[@]}" shell '
   /etc/init.d/S97apkeep stop >/dev/null 2>&1 || true
   if [ -f /mnt/UDISK/wpa_supplicant.conf.orig ]; then
-    cp /mnt/UDISK/wpa_supplicant.conf.orig /etc/wifi/wpa_supplicant/wpa_supplicant.conf
+    cp /mnt/UDISK/wpa_supplicant.conf.orig /etc/wifi/wpa_supplicant/wpa_supplicant.conf && \
+      rm -f /mnt/UDISK/wpa_supplicant.conf.orig
   fi
   rm -f /etc/init.d/S97apkeep \
         /mnt/UDISK/ap_keep.sh /mnt/UDISK/sta_home.sh /mnt/UDISK/S97apkeep \
