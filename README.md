@@ -42,8 +42,7 @@ file is kept as a backup). `/etc` is jffs2 and small.
 ## Requirements
 
 - A DPVR G1 with adb reachable once. The stock AP advertises
-  `DPVR G1_<id>`, PSK `123456789`, at `192.168.31.1:5555`, but any working adb
-  path is fine (including a USB data cable, untested here).
+  `DPVR G1_<id>`, PSK `123456789`, at `192.168.31.1:5555`.
 - macOS (tested) or Linux with `bash`, `adb`, `python3`, and an `arp`
   command. `install.sh` uses Python for a temporary AP keepalive;
   `find_device.sh` uses it for the LAN scan.
