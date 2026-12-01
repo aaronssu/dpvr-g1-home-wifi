@@ -104,16 +104,18 @@ fi
 case "$SSID" in *$'\n'*) die "SSID must be one line" ;; esac
 case "$SSID" in *'"'*) die "SSID must not contain a double quote" ;; esac
 case "$SSID" in *\\*) die "SSID must not contain a backslash" ;; esac
+ssid_bytes=$(printf '%s' "$SSID" | LC_ALL=C wc -c | tr -d ' ')
+[ "$ssid_bytes" -le 32 ] || die "SSID must be at most 32 bytes"
 case "$PSK" in *'"'*) die "passphrase must not contain a double quote" ;; esac
 case "$PSK" in *\\*) die "passphrase must not contain a backslash" ;; esac
 case "$PSK" in *$'\n'*) die "passphrase must be one line" ;; esac
-plen=${#PSK}
+psk_bytes=$(printf '%s' "$PSK" | LC_ALL=C wc -c | tr -d ' ')
 case "$PSK" in
   *[!0-9a-fA-F]*) is_hex=0 ;;
   *) is_hex=1 ;;
 esac
-if ! { [ "$plen" -eq 64 ] && [ "$is_hex" = 1 ]; }; then
-  { [ "$plen" -ge 8 ] && [ "$plen" -le 63 ]; } || die "WPA passphrase must be 8-63 characters (or 64 hex digits)"
+if ! { [ "$psk_bytes" -eq 64 ] && [ "$is_hex" = 1 ]; }; then
+  { [ "$psk_bytes" -ge 8 ] && [ "$psk_bytes" -le 63 ]; } || die "WPA passphrase must be 8-63 bytes (or 64 hex digits)"
 fi
 
 # Fallback AP details: prefer what is already installed, else read the live AP.
@@ -132,8 +134,10 @@ fi
 [ -n "$AP_PSK" ] || AP_PSK="123456789"
 case "$AP_SSID" in *$'\n'*|*$'\r'*) die "fallback AP SSID must be one line" ;; esac
 case "$AP_PSK" in *$'\n'*|*$'\r'*) die "fallback AP passphrase must be one line" ;; esac
-ap_plen=${#AP_PSK}
-{ [ "$ap_plen" -ge 8 ] && [ "$ap_plen" -le 63 ]; } || die "fallback AP passphrase must be 8-63 characters"
+ap_ssid_bytes=$(printf '%s' "$AP_SSID" | LC_ALL=C wc -c | tr -d ' ')
+[ "$ap_ssid_bytes" -le 32 ] || die "fallback AP SSID must be at most 32 bytes"
+ap_psk_bytes=$(printf '%s' "$AP_PSK" | LC_ALL=C wc -c | tr -d ' ')
+{ [ "$ap_psk_bytes" -ge 8 ] && [ "$ap_psk_bytes" -le 63 ]; } || die "fallback AP passphrase must be 8-63 bytes"
 
 MAC=$("${A[@]}" shell 'cat /sys/class/net/wlan0/address' | tr -d '\r')
 [ -n "$MAC" ] || die "could not read wlan0 MAC"

@@ -28,7 +28,7 @@ station link to your router and watches it.
 | Repo file | Device path | Role |
 |---|---|---|
 | `device/ap_keep.sh` | `/mnt/UDISK/ap_keep.sh` | Mode-2 supervisor: starts the keepalive and the STA watchdog, respawns a spinning `adbd`, enforces the thermal policy. |
-| `device/sta_home.sh` | `/mnt/UDISK/sta_home.sh` | Joins home Wi-Fi, applies DHCP and the power-save fix, re-joins when the link drops, falls back to a backup AP after repeated failures. |
+| `device/sta_home.sh` | `/mnt/UDISK/sta_home.sh` | Joins home Wi-Fi, applies DHCP and the power-save fix below 68 °C, re-joins when the link drops, falls back to a backup AP after repeated failures. |
 | `device/S97apkeep` | `/etc/init.d/S97apkeep` | Boot launcher for the supervisor (runs on every mode-2 boot). |
 | `prebuilt/aglink_keep` | `/mnt/UDISK/aglink_keep` | Static RV32 ELF; sends the AGLINK keepalive every 2 s. |
 | `prebuilt/aglink_poweroff` | `/mnt/UDISK/aglink_poweroff` | Static RV32 ELF; syncs and sends `AG_VD_POWER_OFF` (`0x05`) for the 83 °C shutdown. |

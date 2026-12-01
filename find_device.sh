@@ -18,9 +18,10 @@ usage: ./find_device.sh [options]
   --mac MAC        expected wlan0 MAC (default: .device.env)
   -h, --help       this help
 
-A cached address from .device.env is tried as a hint and discarded if it does
-not answer, then the local /24 is scanned for TCP 5555 and the MAC is checked
-in the ARP table. ADB_PORT overrides the adb server port (default 5070).
+A cached address from .device.env is tried first and discarded if it does not
+answer. Scanning the local /24 requires a known MAC (from .device.env or
+--mac); --ip uses that address only. ADB_PORT overrides the adb server port
+(default 5070).
 EOF
 }
 
